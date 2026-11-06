@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-label="تصویرسازی مجموعه فریم طبی">
+  <defs>
+    <linearGradient id="light" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f7f3ea"/>
+      <stop offset="1" stop-color="#e7e0d1"/>
+    </linearGradient>
+    <linearGradient id="bronzeA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e0c9a5"/>
+      <stop offset="1" stop-color="#9a7645"/>
+    </linearGradient>
+    <radialGradient id="wash" cx="0.72" cy="0.32" r="0.62">
+      <stop offset="0" stop-color="#c9a97a" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#c9a97a" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="grainB" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="800" fill="url(#light)"/>
+  <rect width="1200" height="800" fill="url(#wash)"/>
+
+  <!-- Fine rules, like a printed catalogue grid. -->
+  <g stroke="#cfc9bb" stroke-width="1" opacity="0.7">
+    <path d="M0 690h1200"/>
+    <path d="M840 0v800"/>
+  </g>
+
+  <!-- Large lens outlines, cropped by the frame edge. -->
+  <g fill="none" stroke="url(#bronzeA)" stroke-width="2.4" opacity="0.85">
+    <rect x="410" y="230" width="330" height="240" rx="112" transform="rotate(-6 575 350)"/>
+    <rect x="196" y="360" width="330" height="240" rx="112" transform="rotate(-6 361 480)" opacity="0.55"/>
+    <path d="M742 330c54-12 108-12 168 4" opacity="0.5"/>
+  </g>
+
+  <g fill="none" stroke="#101010" stroke-width="5" stroke-linecap="round" opacity="0.9">
+    <rect x="640" y="316" width="212" height="150" rx="70"/>
+    <path d="M852 372c40-4 80-14 112-30"/>
+    <path d="M640 372c-30-4-56-12-82-24"/>
+  </g>
+
+  <rect width="1200" height="800" filter="url(#grainB)" opacity="0.05"/>
+</svg>
