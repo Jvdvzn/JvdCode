@@ -16,14 +16,24 @@ use App\Support\Persian;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ProductController extends Controller
 {
-    private const IMAGE_RULES = ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'];
+    /**
+     * Largest image an administrator may upload, in kilobytes. Phone photos are
+     * routinely 4–8 MB, so the app cap has to sit at or above the PHP limit
+     * rather than silently rejecting what the server accepted.
+     */
+    public const IMAGE_MAX_KB = 8192;
+
+    private const IMAGE_RULES = ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:'.self::IMAGE_MAX_KB];
 
     public function index(Request $request): View
     {
@@ -240,6 +250,8 @@ class ProductController extends Controller
     /** @return array<string, mixed> */
     private function validated(Request $request, ?Product $product = null): array
     {
+        $this->assertImagesArrived($request);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:190'],
             'slug' => ['nullable', 'string', 'max:190'],
@@ -271,6 +283,13 @@ class ProductController extends Controller
             'variants.*.price' => ['nullable', 'integer', 'min:0'],
             'variants.*.stock' => ['nullable', 'integer', 'min:0'],
             'variants.*.barcode' => ['nullable', 'string', 'max:60'],
+        ], [
+            'images.*.image' => 'فایل انتخاب‌شده تصویر معتبری نیست.',
+            'images.*.mimes' => 'فرمت تصویر باید JPG، PNG یا WebP باشد. عکس‌های HEIC آیفون را پیش از بارگذاری به JPG تبدیل کنید.',
+            'images.*.max' => 'حجم هر تصویر نباید بیشتر از '.intdiv(self::IMAGE_MAX_KB, 1024).' مگابایت باشد.',
+            'images.*.uploaded' => 'بارگذاری تصویر ناتمام ماند؛ حجم فایل از سقف سرور بیشتر است.',
+        ], [
+            'images.*' => 'تصویر',
         ]);
 
         foreach (['is_active', 'is_featured', 'is_new', 'is_best_seller'] as $flag) {
@@ -282,15 +301,99 @@ class ProductController extends Controller
         return $validated;
     }
 
+    /**
+     * Images are the one upload in the panel, and every PHP-level size limit
+     * fails silently: an oversized file is dropped before validation ever sees
+     * it, so the form saves without the image and the administrator is left
+     * guessing. Fail loudly and in Persian instead.
+     */
+    private function assertImagesArrived(Request $request): void
+    {
+        $files = $request->file('images', []);
+        $files = is_array($files) ? $files : [$files];
+
+        $uploadMax = $this->iniBytes((string) ini_get('upload_max_filesize'));
+        $postMax = $this->iniBytes((string) ini_get('post_max_size'));
+        $contentLength = (int) $request->server('CONTENT_LENGTH');
+
+        // PHP throws the whole body away past post_max_size: no fields, no
+        // files, no CSRF token — which otherwise surfaces as a bare 419 page.
+        if ($postMax > 0 && $contentLength > $postMax) {
+            throw ValidationException::withMessages([
+                'images' => 'حجم کل ارسال (تصاویر + فرم) از سقف سرور بیشتر است. سقف فعلی: '
+                    .$this->humanSize($postMax).' — یا تصویر کوچک‌تری انتخاب کنید یا post_max_size را بالا ببرید.',
+            ]);
+        }
+
+        foreach ($files as $index => $file) {
+            if (! $file instanceof UploadedFile) {
+                continue;
+            }
+
+            $error = $file->getError();
+
+            if ($error === UPLOAD_ERR_OK) {
+                continue;
+            }
+
+            $limit = $uploadMax > 0 ? $this->humanSize($uploadMax) : 'سقف سرور';
+
+            throw ValidationException::withMessages([
+                "images.$index" => match ($error) {
+                    UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'حجم تصویر از سقف سرور بیشتر است ('.$limit.'). تصویر را کوچک‌تر کنید یا سقف upload_max_filesize را بالا ببرید.',
+                    UPLOAD_ERR_PARTIAL => 'بارگذاری تصویر نیمه‌کاره ماند. لطفاً دوباره تلاش کنید.',
+                    UPLOAD_ERR_NO_TMP_DIR, UPLOAD_ERR_CANT_WRITE => 'سرور نتوانست فایل را موقتاً ذخیره کند. دسترسی پوشه temp را بررسی کنید.',
+                    default => 'بارگذاری تصویر ناموفق بود (کد '.$error.'). لطفاً دوباره تلاش کنید.',
+                },
+            ]);
+        }
+    }
+
+    /** `upload_max_filesize`/`post_max_size` come as "8M", "512K" or bytes. */
+    private function iniBytes(string $value): int
+    {
+        $value = trim($value);
+
+        if ($value === '' || $value === '-1') {
+            return 0;
+        }
+
+        $number = (int) $value;
+
+        return match (strtolower(substr($value, -1))) {
+            'g' => $number * 1024 * 1024 * 1024,
+            'm' => $number * 1024 * 1024,
+            'k' => $number * 1024,
+            default => $number,
+        };
+    }
+
+    private function humanSize(int $bytes): string
+    {
+        return rtrim(rtrim(number_format($bytes / 1024 / 1024, 1, '.', ''), '0'), '.').' مگابایت';
+    }
+
     private function syncImages(Request $request, Product $product): void
     {
-        foreach ($request->file('images', []) as $index => $file) {
-            if ($file === null) {
+        $files = $request->file('images', []);
+        $files = is_array($files) ? $files : [$files];
+
+        foreach ($files as $index => $file) {
+            if (! $file instanceof UploadedFile) {
                 continue;
             }
 
             // Store outside the public root; the model exposes a URL helper.
-            $path = $file->store('products', 'public');
+            $path = Storage::disk('public')->putFile('products', $file);
+
+            // The disk is configured with `throw => false`, so a failed write
+            // returns false. Without this guard the row is inserted with an
+            // empty path and every image silently disappears from the shop.
+            if (! is_string($path) || $path === '') {
+                throw ValidationException::withMessages([
+                    "images.$index" => 'ذخیره‌ی تصویر روی سرور ممکن نشد. دسترسی نوشتن پوشه storage/app/public را بررسی کنید.',
+                ]);
+            }
 
             ProductImage::create([
                 'product_id' => $product->id,

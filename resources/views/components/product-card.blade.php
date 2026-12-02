@@ -46,7 +46,7 @@
 
             <h3 class="line-clamp-2 text-sm font-medium leading-6 text-ink">{{ $product->name }}</h3>
 
-            <div class="flex items-baseline gap-2 pt-0.5">
+            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 pt-0.5">
                 <span class="num text-sm font-semibold text-ink">{{ \App\Support\Money::format($price) }}</span>
                 @if ($compareAt !== null && $compareAt > $price)
                     <span class="num text-xs text-muted-light line-through">{{ \App\Support\Money::format($compareAt) }}</span>

@@ -53,6 +53,24 @@ return new class extends Migration
             $table->index('phone');
         });
 
+        /*
+         * Coupon usage records are created only after `orders` exists.
+         * The coupons table is created by the preceding cart/promotion migration.
+         * Keeping this table here avoids a circular migration dependency:
+         * coupon_usages.order_id -> orders.id.
+         */
+        Schema::create('coupon_usages', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('coupon_id')->constrained('coupons')->cascadeOnDelete();
+            $table->foreignId('order_id')->constrained('orders')->cascadeOnDelete();
+            $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->string('email')->nullable();
+            $table->timestamps();
+
+            $table->index(['coupon_id', 'user_id']);
+            $table->unique(['coupon_id', 'order_id']);
+        });
+
         /** Immutable snapshot of the purchased line at checkout time. */
         Schema::create('order_items', function (Blueprint $table) {
             $table->id();
@@ -142,6 +160,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('payment_transactions');
+        Schema::dropIfExists('coupon_usages');
         Schema::dropIfExists('payments');
         Schema::dropIfExists('order_status_histories');
         Schema::dropIfExists('order_addresses');

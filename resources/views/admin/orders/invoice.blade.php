@@ -95,6 +95,11 @@
                         @if ($item->variant_name)
                             <p class="mt-0.5 text-[0.625rem] text-muted">{{ $item->variant_name }}</p>
                         @endif
+                        @if ($item->hasConfiguration())
+                            <div class="mt-2">
+                                <x-order-item-configuration :configuration="(array) $item->configuration" />
+                            </div>
+                        @endif
                     </td>
                     <td class="num py-2 text-muted">{{ $item->sku }}</td>
                     <td class="num py-2 text-ink">{{ \App\Support\Money::format($item->unit_price) }}</td>

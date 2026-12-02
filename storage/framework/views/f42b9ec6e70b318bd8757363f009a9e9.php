@@ -1,5 +1,3 @@
-<?php $__env->startSection('title', config('app.name').' | عینک طبی و آفتابی — انتخابی برای خاص‌پسندها'); ?>
-
 <?php $__env->startSection('content'); ?>
 
     
@@ -437,6 +435,8 @@
             </div>
         </section>
     <?php endif; ?>
+
+    <?php echo $__env->make('partials.assistant-widget', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
 
 <?php $__env->stopSection(); ?>
 

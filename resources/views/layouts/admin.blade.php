@@ -28,27 +28,36 @@
         ['group' => 'مشتریان', 'items' => [
             ['route' => 'admin.customers.index', 'label' => 'مشتریان', 'icon' => 'users', 'match' => 'admin.customers.*'],
             ['route' => 'admin.reviews.index', 'label' => 'نظرات', 'icon' => 'message-square', 'match' => 'admin.reviews.*'],
+            ['route' => 'admin.messages.index', 'label' => 'پیام‌های تماس', 'icon' => 'mail', 'match' => 'admin.messages.*'],
+            ['route' => 'admin.faqs.index', 'label' => 'سؤال‌های متداول', 'icon' => 'message-circle', 'match' => 'admin.faqs.*'],
         ]],
         ['group' => 'بازاریابی', 'items' => [
             ['route' => 'admin.coupons.index', 'label' => 'کدهای تخفیف', 'icon' => 'ticket-percent', 'match' => 'admin.coupons.*'],
             ['route' => 'admin.content.index', 'label' => 'محتوای صفحه اصلی', 'icon' => 'layout-template', 'match' => 'admin.content.*'],
+            ['route' => 'admin.articles.index', 'label' => 'مقالات', 'icon' => 'newspaper', 'match' => 'admin.articles.*'],
+            ['route' => 'admin.article-categories.index', 'label' => 'دسته‌بندی مقالات', 'icon' => 'folder-tree', 'match' => 'admin.article-categories.*'],
+            ['route' => 'admin.seo.index', 'label' => 'سئو', 'icon' => 'trending-up', 'match' => 'admin.seo.*'],
         ]],
         ['group' => 'سیستم', 'items' => [
             ['route' => 'admin.settings.index', 'label' => 'تنظیمات', 'icon' => 'settings', 'match' => 'admin.settings.*'],
+            ['route' => 'admin.assistant.index', 'label' => 'دستیار هوشمند', 'icon' => 'bot', 'match' => 'admin.assistant.*'],
+            ['route' => 'admin.monitoring.index', 'label' => 'پایش خطا', 'icon' => 'activity', 'match' => 'admin.monitoring.*'],
             ['route' => 'admin.users.index', 'label' => 'کارکنان', 'icon' => 'shield-check', 'match' => 'admin.users.*'],
             ['route' => 'admin.activity.index', 'label' => 'گزارش فعالیت', 'icon' => 'scroll-text', 'match' => 'admin.activity.*'],
         ]],
     ];
 @endphp
 
-<div x-data="{ collapsed: false, mobileOpen: false }" class="min-h-screen">
+<div x-data="adminShell()" class="admin-shell min-h-screen">
 
-    {{-- Sidebar --}}
+    {{-- Sidebar: off-canvas drawer on phones, always visible from lg --}}
     <aside
-        class="fixed inset-y-0 start-0 z-40 flex w-64 flex-col border-e border-line bg-paper transition-transform duration-300"
+        id="admin-nav"
+        x-ref="sidebar"
+        :data-open="mobileOpen ? 'true' : 'false'"
+        @keydown.tab="trapFocus($event)"
+        class="admin-nav fixed inset-y-0 start-0 z-40 flex w-64 flex-col border-e border-line bg-paper shadow-2xl shadow-ink/10 lg:shadow-none"
         :class="collapsed ? 'lg:w-[4.5rem]' : 'lg:w-64'"
-        :style="mobileOpen ? 'transform: translateX(0)' : ''"
-        x-bind:class="! mobileOpen && 'max-lg:-translate-x-full'"
         aria-label="ناوبری مدیریت"
     >
         <div class="flex h-16 items-center justify-between border-b border-line px-4">
@@ -57,18 +66,19 @@
                 <span x-show="! collapsed" x-cloak class="text-xs text-muted">پنل مدیریت</span>
             </a>
 
-            <button type="button" class="hidden text-muted hover:text-ink lg:block"
-                    @click="collapsed = ! collapsed" aria-label="جمع کردن منو">
+            <button type="button" class="hidden h-11 w-11 items-center justify-center text-muted hover:text-ink lg:flex"
+                    @click="toggleCollapsed()" aria-label="جمع کردن منو">
                 <i data-lucide="panel-right-close" class="h-4 w-4"></i>
             </button>
 
-            <button type="button" class="text-muted hover:text-ink lg:hidden"
-                    @click="mobileOpen = false" aria-label="بستن منو">
+            <button type="button" x-ref="navClose"
+                    class="flex h-11 w-11 items-center justify-center text-muted hover:text-ink lg:hidden"
+                    @click="closeNav()" aria-label="بستن منو">
                 <i data-lucide="x" class="h-5 w-5"></i>
             </button>
         </div>
 
-        <nav class="flex-1 overflow-y-auto px-2 py-4">
+        <nav class="flex-1 overflow-y-auto px-2 pb-4">
             @foreach ($adminNav as $group)
                 <p x-show="! collapsed" x-cloak class="px-3 pb-1.5 pt-4 text-[0.625rem] font-semibold tracking-[0.16em] text-muted-light">
                     {{ $group['group'] }}
@@ -79,7 +89,8 @@
                         <li>
                             <a href="{{ route($item['route']) }}"
                                title="{{ $item['label'] }}"
-                               class="flex items-center gap-3 px-3 py-2 text-[0.8125rem] transition-colors
+                               @if (request()->routeIs($item['match'])) aria-current="page" @endif
+                               class="flex min-h-11 items-center gap-3 px-3 py-2.5 text-[0.8125rem] transition-colors
                                       @if (request()->routeIs($item['match']))
                                           bg-ivory-deep font-medium text-ink
                                       @else
@@ -94,9 +105,9 @@
             @endforeach
         </nav>
 
-        <div class="border-t border-line p-2">
+        <div class="border-t border-line p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
             <a href="{{ route('home') }}" target="_blank" rel="noopener"
-               class="flex items-center gap-3 px-3 py-2 text-[0.8125rem] text-muted transition-colors hover:bg-surface hover:text-ink">
+               class="flex min-h-11 items-center gap-3 px-3 py-2.5 text-[0.8125rem] text-muted transition-colors hover:bg-surface hover:text-ink">
                 <i data-lucide="external-link" class="h-4 w-4 shrink-0"></i>
                 <span x-show="! collapsed" x-cloak>مشاهده سایت</span>
             </a>
@@ -104,34 +115,37 @@
     </aside>
 
     {{-- Mobile backdrop --}}
-    <div x-show="mobileOpen" x-cloak @click="mobileOpen = false" class="fixed inset-0 z-30 bg-ink/40 lg:hidden"></div>
+    <div x-show="mobileOpen" x-cloak @click="closeNav()" aria-hidden="true"
+         class="fixed inset-0 z-30 bg-ink/40 backdrop-blur-[1px] lg:hidden"></div>
 
     {{-- Content --}}
     <div class="transition-[margin] duration-300" :class="collapsed ? 'lg:ms-[4.5rem]' : 'lg:ms-64'">
 
-        <header class="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-line bg-paper/95 px-4 backdrop-blur-sm md:px-6">
-            <div class="flex items-center gap-3">
-                <button type="button" class="text-muted hover:text-ink lg:hidden"
-                        @click="mobileOpen = true" aria-label="باز کردن منو">
+        <header class="sticky top-0 z-20 flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line bg-paper/95 px-4 py-2 backdrop-blur-sm md:px-6">
+            <div class="flex min-w-0 items-center gap-2">
+                <button type="button" class="flex h-11 w-11 shrink-0 items-center justify-center text-muted hover:text-ink lg:hidden"
+                        @click="openNav($el)" aria-label="باز کردن منو"
+                        aria-controls="admin-nav" :aria-expanded="mobileOpen ? 'true' : 'false'">
                     <i data-lucide="menu" class="h-5 w-5"></i>
                 </button>
 
-                <div>
-                    <h1 class="text-sm font-semibold text-ink">@yield('heading', 'داشبورد')</h1>
+                <div class="min-w-0">
+                    <h1 class="truncate text-sm font-semibold text-ink">@yield('heading', 'داشبورد')</h1>
                     @hasSection('subheading')
-                        <p class="mt-0.5 text-[0.6875rem] text-muted">@yield('subheading')</p>
+                        <p class="mt-0.5 truncate text-[0.6875rem] text-muted">@yield('subheading')</p>
                     @endif
                 </div>
             </div>
 
-            <div class="flex items-center gap-3">
+            <div class="flex min-w-0 items-center gap-2 sm:gap-3">
                 @hasSection('actions')
-                    @yield('actions')
+                    <div class="shrink-0">@yield('actions')</div>
                 @endif
 
-                <div class="flex items-center gap-2 border-s border-line ps-3" x-data="{ open: false }">
+                <div class="relative flex shrink-0 items-center gap-2 border-s border-line ps-2 sm:ps-3" x-data="{ open: false }">
                     <button type="button" @click="open = ! open"
-                            class="flex items-center gap-2 text-xs text-muted hover:text-ink">
+                            class="flex min-h-11 items-center gap-2 text-xs text-muted hover:text-ink"
+                            aria-haspopup="true" :aria-expanded="open ? 'true' : 'false'">
                         <span class="flex h-8 w-8 items-center justify-center bg-ivory-deep text-[0.6875rem] font-semibold text-ink">
                             {{ auth()->user()->initials() }}
                         </span>
@@ -140,13 +154,13 @@
                     </button>
 
                     <div x-show="open" x-cloak @click.outside="open = false"
-                         class="absolute end-4 top-14 w-44 border border-line bg-paper py-1 shadow-sm">
-                        <a href="{{ route('account.profile') }}" class="block px-4 py-2 text-xs text-muted hover:bg-surface hover:text-ink">
+                         class="absolute end-0 top-full z-50 mt-1 w-48 border border-line bg-paper py-1 shadow-sm">
+                        <a href="{{ route('account.profile') }}" class="flex min-h-11 items-center px-4 py-2 text-xs text-muted hover:bg-surface hover:text-ink">
                             حساب من
                         </a>
                         <form action="{{ route('logout') }}" method="POST">
                             @csrf
-                            <button type="submit" class="block w-full px-4 py-2 text-start text-xs text-danger hover:bg-surface">
+                            <button type="submit" class="flex min-h-11 w-full items-center px-4 py-2 text-start text-xs text-danger hover:bg-surface">
                                 خروج
                             </button>
                         </form>
@@ -155,7 +169,7 @@
             </div>
         </header>
 
-        <main class="p-4 md:p-6">
+        <main class="p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:p-6">
             @if (session('status'))
                 <div class="mb-5 border border-success/30 bg-success-wash px-4 py-3 text-sm text-success">
                     {{ session('status') }}

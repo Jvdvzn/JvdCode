@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\ErrorSeverity;
 use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
 use App\Models\AdminActivityLog;
 use App\Models\Order;
+use App\Services\Monitoring\ErrorMonitor;
 use App\Services\OrderStateMachine;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -87,6 +89,12 @@ class OrderController extends Controller
         try {
             $this->stateMachine->transition($order, $target, $validated['note'] ?? null);
         } catch (InvalidArgumentException $exception) {
+            app(ErrorMonitor::class)->recordHandled(
+                $exception,
+                module: 'orders',
+                severity: ErrorSeverity::Warning,
+            );
+
             return back()->withErrors(['status' => $exception->getMessage()]);
         }
 

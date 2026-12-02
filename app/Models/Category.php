@@ -14,13 +14,13 @@ class Category extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'name', 'slug', 'parent_id', 'description', 'image', 'icon',
+        'name', 'slug', 'parent_id', 'description', 'buying_guide', 'characteristics', 'image', 'icon',
         'position', 'is_active', 'is_featured', 'meta_title', 'meta_description',
     ];
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean', 'is_featured' => 'boolean'];
+        return ['is_active' => 'boolean', 'is_featured' => 'boolean', 'characteristics' => 'array'];
     }
 
     public function parent(): BelongsTo
@@ -31,6 +31,11 @@ class Category extends Model
     public function children(): HasMany
     {
         return $this->hasMany(self::class, 'parent_id')->orderBy('position');
+    }
+
+    public function faqs(): \Illuminate\Database\Eloquent\Relations\MorphMany
+    {
+        return $this->morphMany(Faq::class, 'faqable')->orderBy('position');
     }
 
     public function products(): HasMany

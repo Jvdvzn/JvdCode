@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
+use App\Models\Article;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Collection;
 use App\Models\Product;
+use App\Seo\SeoManager;
 use App\Support\Money;
 use App\Support\Persian;
 use Illuminate\Contracts\View\View;
@@ -34,25 +36,55 @@ class CatalogController extends Controller
         'rating' => 'بهترین امتیاز',
     ];
 
-    public function index(Request $request): View
+    /**
+     * Query parameters that produce a variant of a listing rather than a page
+     * of its own. Those views stay crawlable but must not be indexed, so the
+     * clean category page keeps all the ranking signals.
+     */
+    private const FACET_PARAMETERS = [
+        'q', 'brand', 'gender', 'min_price', 'max_price', 'in_stock', 'on_sale', 'sort',
+    ];
+
+    public function index(Request $request, SeoManager $seo): View
     {
         $query = $this->filteredQuery($request);
+        $products = $query->paginate(self::PER_PAGE)->withQueryString();
+
+        $activeCategory = $request->filled('category')
+            ? Category::query()
+                ->with(['children' => fn ($query) => $query->where('is_active', true)->orderBy('position')])
+                ->where('slug', (string) $request->string('category'))
+                ->first()
+            : null;
+
+        $categoryFaqs = $activeCategory !== null ? $activeCategory->faqs()->active()->get() : collect();
+        $categoryArticles = $activeCategory !== null ? Article::relatedToCategory($activeCategory, 3) : collect();
+
+        $seoData = $seo->catalog($activeCategory, max(1, $request->integer('page')), $products->getCollection(), $categoryFaqs);
+
+        // Faceted and empty result sets are functional views: crawlable, but
+        // they must not compete with the clean category page.
+        if ($this->isFaceted($request) || $products->total() === 0) {
+            $seoData->robotsIndex = false;
+            $seoData->robotsFollow = true;
+        }
 
         return view('catalog.index', [
-            'products' => $query->paginate(self::PER_PAGE)->withQueryString(),
+            'products' => $products,
             'categories' => $this->categoryTree(),
             'brands' => Brand::query()->where('is_active', true)->orderBy('position')->get(),
             'collections' => Collection::query()->where('is_active', true)->orderBy('position')->get(),
             'sorts' => self::SORTS,
             'priceBounds' => $this->priceBounds(),
             'heading' => $this->heading($request),
-            'activeCategory' => $request->filled('category')
-                ? Category::query()->where('slug', $request->string('category'))->first()
-                : null,
+            'activeCategory' => $activeCategory,
+            'categoryFaqs' => $categoryFaqs,
+            'categoryArticles' => $categoryArticles,
+            'seo' => $seoData,
         ]);
     }
 
-    public function search(Request $request): View
+    public function search(Request $request, SeoManager $seo): View
     {
         $term = (string) $request->string('q');
 
@@ -67,6 +99,7 @@ class CatalogController extends Controller
             'priceBounds' => $this->priceBounds(),
             'heading' => $term !== '' ? 'نتیجه جست‌وجو برای «'.$term.'»' : 'جست‌وجو',
             'activeCategory' => null,
+            'seo' => $seo->search(),
         ]);
     }
 
@@ -105,17 +138,21 @@ class CatalogController extends Controller
         ]);
     }
 
-    public function brand(Brand $brand): View
+    public function brand(Brand $brand, SeoManager $seo): View
     {
         abort_unless($brand->is_active, 404);
 
+        $brandArticles = Article::relatedToBrand($brand, 3);
+
+        $products = Product::query()
+            ->active()
+            ->where('brand_id', $brand->id)
+            ->with(['primaryImage', 'brand', 'category', 'activeVariants'])
+            ->orderByDesc('published_at')
+            ->paginate(self::PER_PAGE);
+
         return view('catalog.index', [
-            'products' => Product::query()
-                ->active()
-                ->where('brand_id', $brand->id)
-                ->with(['primaryImage', 'brand', 'category', 'activeVariants'])
-                ->orderByDesc('published_at')
-                ->paginate(self::PER_PAGE),
+            'products' => $products,
             'categories' => $this->categoryTree(),
             'brands' => Brand::query()->where('is_active', true)->orderBy('position')->get(),
             'collections' => Collection::query()->where('is_active', true)->orderBy('position')->get(),
@@ -123,20 +160,24 @@ class CatalogController extends Controller
             'priceBounds' => $this->priceBounds(),
             'heading' => 'برند '.$brand->name,
             'activeCategory' => null,
+            'brandArticles' => $brandArticles,
+            'seo' => $seo->brand($brand, $products->getCollection()),
         ]);
     }
 
-    public function collection(Collection $collection): View
+    public function collection(Collection $collection, SeoManager $seo): View
     {
         abort_unless($collection->is_active, 404);
 
+        $products = Product::query()
+            ->active()
+            ->where('collection_id', $collection->id)
+            ->with(['primaryImage', 'brand', 'category', 'activeVariants'])
+            ->orderByDesc('published_at')
+            ->paginate(self::PER_PAGE);
+
         return view('catalog.index', [
-            'products' => Product::query()
-                ->active()
-                ->where('collection_id', $collection->id)
-                ->with(['primaryImage', 'brand', 'category', 'activeVariants'])
-                ->orderByDesc('published_at')
-                ->paginate(self::PER_PAGE),
+            'products' => $products,
             'categories' => $this->categoryTree(),
             'brands' => Brand::query()->where('is_active', true)->orderBy('position')->get(),
             'collections' => Collection::query()->where('is_active', true)->orderBy('position')->get(),
@@ -144,6 +185,7 @@ class CatalogController extends Controller
             'priceBounds' => $this->priceBounds(),
             'heading' => $collection->name,
             'activeCategory' => null,
+            'seo' => $seo->collection($collection, $products->getCollection()),
         ]);
     }
 
@@ -260,6 +302,20 @@ class CatalogController extends Controller
             'rating' => $query->orderByDesc('rating_avg')->orderByDesc('rating_count'),
             default => $query->orderByDesc('published_at')->orderByDesc('id'),
         };
+    }
+
+    /* ------------------------------------------------------------
+       Search engine directives
+       ------------------------------------------------------------ */
+
+    /**
+     * True when the URL only narrows a listing (filter, sort or search term)
+     * instead of identifying a page of its own.
+     */
+    private function isFaceted(Request $request): bool
+    {
+        return collect(self::FACET_PARAMETERS)
+            ->contains(fn (string $parameter) => $request->filled($parameter));
     }
 
     /* ------------------------------------------------------------

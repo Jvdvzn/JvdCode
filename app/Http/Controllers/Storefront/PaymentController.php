@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers\Storefront;
 
+use App\Enums\ErrorSeverity;
 use App\Http\Controllers\Controller;
+use App\Models\ErrorEvent;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Services\CheckoutException;
+use App\Services\Monitoring\ErrorMonitor;
 use App\Services\Payment\PaymentManager;
 use App\Services\PaymentProcessingService;
 use Illuminate\Contracts\View\View;
@@ -40,6 +43,13 @@ class PaymentController extends Controller
         try {
             ['redirect_url' => $url] = $this->payments->initiate($order);
         } catch (CheckoutException $exception) {
+            app(ErrorMonitor::class)->recordHandled(
+                $exception,
+                module: 'payments',
+                severity: ErrorSeverity::Warning,
+                source: ErrorEvent::SOURCE_PAYMENT,
+            );
+
             return redirect()
                 ->route('payment.result', $order)
                 ->withErrors(['payment' => $exception->getMessage()]);

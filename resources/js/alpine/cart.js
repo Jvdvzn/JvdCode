@@ -28,11 +28,15 @@ export function cartDrawer() {
             this.open = true;
             this.refresh();
 
+            // The drawer covers the viewport on phones: stop the page behind it.
+            document.documentElement.style.overflow = 'hidden';
+
             this.$nextTick(() => this.$refs.panel?.focus());
         },
 
         hide() {
             this.open = false;
+            document.documentElement.style.overflow = '';
         },
 
         async refresh() {

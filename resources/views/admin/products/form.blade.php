@@ -22,7 +22,7 @@
         action="{{ $isEdit ? route('admin.products.update', $product) : route('admin.products.store') }}"
         method="POST"
         enctype="multipart/form-data"
-        class="grid gap-4 xl:grid-cols-[1fr_20rem]"
+        class="grid gap-4 pb-24 xl:grid-cols-[1fr_20rem] xl:pb-0"
     >
         @csrf
         @if ($isEdit)
@@ -237,11 +237,35 @@
             </section>
 
             {{-- Images --}}
-            <section class="border border-line bg-paper p-5">
+            <section class="border border-line bg-paper p-5"
+                     x-data="{
+                         maxKb: {{ \App\Http\Controllers\Admin\ProductController::IMAGE_MAX_KB }},
+                         tooBig: [],
+                         check(event) {
+                             this.tooBig = [...event.target.files]
+                                 .filter((file) => file.size > this.maxKb * 1024)
+                                 .map((file) => file.name);
+                         },
+                     }">
                 <h2 class="text-sm font-semibold text-ink">تصاویر</h2>
+                <p class="mt-1 text-[0.6875rem] text-muted-light">
+                    JPG، PNG یا WebP — حداکثر {{ intdiv(\App\Http\Controllers\Admin\ProductController::IMAGE_MAX_KB, 1024) }} مگابایت برای هر تصویر.
+                    عکس‌های HEIC آیفون باید به JPG تبدیل شوند.
+                </p>
 
                 <input type="file" name="images[]" multiple accept="image/jpeg,image/png,image/webp"
-                       class="mt-4 block w-full text-xs file:me-3 file:border-0 file:bg-ink file:px-3 file:py-2 file:text-xs file:text-ivory">
+                       @change="check($event)"
+                       class="mt-4 block w-full text-xs file:me-3 file:min-h-11 file:border-0 file:bg-ink file:px-3 file:py-2 file:text-xs file:text-ivory">
+
+                <template x-if="tooBig.length">
+                    <p class="mt-2 text-xs text-danger">
+                        این فایل‌ها از سقف مجاز بزرگ‌ترند و ذخیره نمی‌شوند:
+                        <span x-text="tooBig.join('، ')"></span>
+                    </p>
+                </template>
+
+                @error('images') <p class="mt-2 text-xs text-danger">{{ $message }}</p> @enderror
+                @error('images.*') <p class="mt-2 text-xs text-danger">{{ $message }}</p> @enderror
 
                 @if ($product->images->isNotEmpty())
                     <div class="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-6">
@@ -320,5 +344,14 @@
                 </section>
             @endif
         </aside>
+
+        {{-- Phones: the save button follows the thumb instead of sitting at the
+             end of a very long form. --}}
+        <div class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-sm xl:hidden">
+            <button type="submit"
+                    class="w-full bg-ink px-4 py-3 text-sm text-ivory transition-opacity hover:opacity-90">
+                {{ $isEdit ? 'ذخیره تغییرات' : 'ایجاد محصول' }}
+            </button>
+        </div>
     </form>
 @endsection

@@ -6,6 +6,7 @@ use App\Enums\Gender;
 use App\Enums\UserRole;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductImage;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -115,6 +116,40 @@ class AdminProductCrudTest extends TestCase
 
         $path = $product->images()->first()->path;
         Storage::disk('public')->assertExists($path);
+    }
+
+    public function test_a_stored_image_is_served_when_the_storage_link_is_missing(): void
+    {
+        // Storage::fake means public/storage does not exist, which is exactly
+        // the state of a local install where `storage:link` was never run.
+        $this->actingAs($this->admin)
+            ->post(route('admin.products.store'), $this->payload([
+                'images' => [UploadedFile::fake()->image('frame.jpg', 400, 300)],
+            ]))
+            ->assertRedirect();
+
+        $image = Product::where('sku', 'AK-TEST-001')->first()->images()->first();
+
+        $this->assertStringContainsString('/media/products/', $image->url());
+
+        $this->actingAs($this->admin)
+            ->get($image->url())
+            ->assertOk()
+            ->assertHeader('content-type', 'image/jpeg');
+    }
+
+    public function test_an_image_that_is_gone_from_the_disk_falls_back_to_the_placeholder(): void
+    {
+        $image = new ProductImage(['path' => 'products/vanished.jpg']);
+
+        $this->assertStringContainsString('placeholder-product.svg', $image->url());
+    }
+
+    public function test_the_media_route_never_serves_paths_outside_the_products_folder(): void
+    {
+        $this->actingAs($this->admin)
+            ->get('/media/products/..%2Fsecret.txt')
+            ->assertNotFound();
     }
 
     public function test_a_non_image_upload_is_rejected(): void

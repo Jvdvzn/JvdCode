@@ -1,7 +1,5 @@
 @extends('layouts.app')
 
-@section('title', config('app.name').' | عینک طبی و آفتابی — انتخابی برای خاص‌پسندها')
-
 @section('content')
 
     {{-- ============================================================
@@ -355,5 +353,7 @@
             </div>
         </section>
     @endif
+
+    @include('partials.assistant-widget')
 
 @endsection

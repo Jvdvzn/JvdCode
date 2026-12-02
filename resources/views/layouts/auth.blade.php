@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', config('app.name'))</title>
+    <title>@yield('title', \App\Support\StoreContact::name())</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -14,7 +14,7 @@
 
         {{-- Editorial panel: hidden on small screens to keep the form first. --}}
         <aside class="relative hidden flex-col justify-between bg-ink p-12 text-ivory lg:flex">
-            <a href="{{ route('home') }}" class="wordmark text-xl">AK Optic</a>
+            <a href="{{ route('home') }}" class="wordmark text-xl">{{ \App\Support\StoreContact::name() }}</a>
 
             <div>
                 <p class="eyebrow text-bronze-soft">عینک طبی و آفتابی</p>
@@ -32,7 +32,7 @@
         {{-- Form panel --}}
         <main class="flex items-center justify-center px-6 py-16">
             <div class="w-full max-w-sm">
-                <a href="{{ route('home') }}" class="wordmark text-lg text-ink lg:hidden">AK Optic</a>
+                <a href="{{ route('home') }}" class="wordmark text-lg text-ink lg:hidden">{{ \App\Support\StoreContact::name() }}</a>
 
                 <div class="mt-8 lg:mt-0">
                     @yield('form')

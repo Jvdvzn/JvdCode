@@ -3,8 +3,10 @@
 use App\Http\Controllers\Account;
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth;
+use App\Http\Controllers\Monitoring;
 use App\Http\Controllers\Storefront;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 
 /*
 |--------------------------------------------------------------------------
@@ -25,9 +27,106 @@ Route::get('/page/{page:slug}', [Storefront\PageController::class, 'show'])->nam
 
 Route::get('/product/{product:slug}', [Storefront\ProductController::class, 'show'])->name('product.show');
 
+/*
+| Fallback delivery for uploaded product images. The normal path is the
+| `public/storage` symlink served by the web server; this route only answers
+| when that link is missing (a common local-install slip), so a stored image
+| is never replaced by a placeholder.
+*/
+Route::get('/media/products/{path}', function (string $path) {
+    // Only hash-named files directly inside the products folder; a traversal
+    // attempt is a plain 404.
+    abort_if(str_contains($path, '..'), 404);
+
+    $file = 'products/'.$path;
+
+    abort_unless(Storage::disk('public')->exists($file), 404);
+
+    return Storage::disk('public')->response($file, null, [
+        'Cache-Control' => 'public, max-age=604800, immutable',
+    ]);
+})->where('path', '[A-Za-z0-9._-]+')->name('media.product');
+
 Route::post('/product/{product:slug}/reviews', [Storefront\ProductController::class, 'storeReview'])
     ->middleware(['auth', 'active', 'throttle:5,1'])
     ->name('product.reviews.store');
+
+/*
+|--------------------------------------------------------------------------
+| Editorial, contact & prescriptions
+|--------------------------------------------------------------------------
+*/
+
+Route::get('/blog', [Storefront\BlogController::class, 'index'])->name('blog.index');
+Route::get('/blog/category/{category:slug}', [Storefront\BlogController::class, 'category'])->name('blog.category');
+Route::get('/blog/tag/{tag:slug}', [Storefront\BlogController::class, 'tag'])->name('blog.tag');
+Route::get('/blog/{article:slug}', [Storefront\BlogController::class, 'show'])->name('blog.show');
+
+Route::get('/contact', [Storefront\ContactController::class, 'show'])->name('contact');
+Route::post('/contact', [Storefront\ContactController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('contact.store');
+
+// Prescription attachments are private: only the owner or staff may read them,
+// which the controller re-checks before streaming the file.
+Route::get('/prescription/{prescription}/file', Storefront\PrescriptionFileController::class)
+    ->middleware(['auth', 'active'])
+    ->name('prescription.file');
+
+/*
+|--------------------------------------------------------------------------
+| Lens configurator
+|--------------------------------------------------------------------------
+*/
+
+Route::prefix('configurator/{product:slug}')->name('configurator.')->group(function () {
+    Route::post('start', [Storefront\ConfiguratorController::class, 'start'])->name('start');
+
+    Route::get('lens', [Storefront\ConfiguratorController::class, 'lens'])->name('lens');
+    Route::post('lens', [Storefront\ConfiguratorController::class, 'storeLens'])->name('lens.store');
+
+    Route::get('options', [Storefront\ConfiguratorController::class, 'options'])->name('options');
+    Route::post('options', [Storefront\ConfiguratorController::class, 'storeOptions'])->name('options.store');
+
+    Route::get('prescription', [Storefront\ConfiguratorController::class, 'prescription'])->name('prescription');
+    Route::post('prescription', [Storefront\ConfiguratorController::class, 'storePrescription'])->name('prescription.store');
+
+    Route::get('review', [Storefront\ConfiguratorController::class, 'review'])->name('review');
+    Route::post('add', [Storefront\ConfiguratorController::class, 'addToCart'])->name('add');
+    Route::get('edit/{item}', [Storefront\ConfiguratorController::class, 'edit'])->name('edit');
+    Route::delete('/', [Storefront\ConfiguratorController::class, 'reset'])->name('reset');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Shopping assistant
+|--------------------------------------------------------------------------
+*/
+
+Route::prefix('assistant')->name('assistant.')->group(function () {
+    Route::get('chat', [Storefront\AssistantChatController::class, 'show'])->name('chat.show');
+    Route::post('chat', [Storefront\AssistantChatController::class, 'store'])
+        ->middleware('throttle:20,1')
+        ->name('chat.store');
+    Route::delete('chat', [Storefront\AssistantChatController::class, 'destroy'])->name('chat.destroy');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Machine-readable endpoints & error ingestion
+|--------------------------------------------------------------------------
+*/
+
+Route::get('/robots.txt', Storefront\RobotsController::class)->name('robots');
+Route::get('/sitemap.xml', Storefront\SitemapController::class)->name('sitemap');
+Route::get('/llms.txt', [Storefront\LlmsController::class, 'index'])->name('llms.index');
+Route::get('/llms-full.txt', [Storefront\LlmsController::class, 'full'])->name('llms.full');
+
+// Every visitor's browser may report here, so the payload is re-validated and
+// sanitised server-side and the endpoint is rate limited per IP.
+Route::post('/monitoring/frontend', Monitoring\FrontendErrorController::class)
+    ->middleware('throttle:60,1')
+    ->name('monitoring.frontend.report');
 
 /*
 |--------------------------------------------------------------------------
@@ -210,4 +309,71 @@ Route::middleware(['auth', 'active', 'staff'])->prefix('admin')->name('admin.')-
     Route::delete('users/{user}', [Admin\UserController::class, 'destroy'])->name('users.destroy');
 
     Route::get('activity', [Admin\ActivityLogController::class, 'index'])->name('activity.index');
+
+    /*
+    | Editorial: articles, their categories and the SEO entries.
+    */
+
+    Route::get('articles', [Admin\ArticleController::class, 'index'])->name('articles.index');
+    Route::get('articles/create', [Admin\ArticleController::class, 'create'])->name('articles.create');
+    Route::post('articles', [Admin\ArticleController::class, 'store'])->name('articles.store');
+    Route::post('articles/ai-draft', [Admin\ArticleController::class, 'aiDraft'])->name('articles.ai-draft');
+    Route::get('articles/{article}/preview', [Admin\ArticleController::class, 'preview'])->name('articles.preview');
+    Route::get('articles/{article}/edit', [Admin\ArticleController::class, 'edit'])->name('articles.edit');
+    Route::patch('articles/{article}', [Admin\ArticleController::class, 'update'])->name('articles.update');
+    Route::delete('articles/{article}', [Admin\ArticleController::class, 'destroy'])->name('articles.destroy');
+    Route::post('articles/{article}/toggle', [Admin\ArticleController::class, 'toggle'])->name('articles.toggle');
+
+    Route::get('article-categories', [Admin\ArticleCategoryController::class, 'index'])->name('article-categories.index');
+    Route::post('article-categories', [Admin\ArticleCategoryController::class, 'store'])->name('article-categories.store');
+    Route::patch('article-categories/{category}', [Admin\ArticleCategoryController::class, 'update'])->name('article-categories.update');
+    Route::delete('article-categories/{category}', [Admin\ArticleCategoryController::class, 'destroy'])->name('article-categories.destroy');
+
+    Route::get('seo', [Admin\SeoController::class, 'index'])->name('seo.index');
+    Route::get('seo/readiness', [Admin\SeoController::class, 'readiness'])->name('seo.readiness');
+    Route::get('seo/readiness/export', [Admin\SeoController::class, 'exportReadiness'])->name('seo.readiness.export');
+    Route::post('seo/check-links', [Admin\SeoController::class, 'checkLinks'])->name('seo.check-links');
+    Route::put('seo/settings', [Admin\SeoController::class, 'updateSettings'])->name('seo.settings.update');
+    Route::get('seo/{key}/edit', [Admin\SeoController::class, 'edit'])->name('seo.edit');
+    Route::patch('seo/{key}', [Admin\SeoController::class, 'update'])->name('seo.update');
+    Route::delete('seo/{key}', [Admin\SeoController::class, 'destroy'])->name('seo.destroy');
+
+    /*
+    | Inbox: contact messages and the FAQ list.
+    */
+
+    Route::get('messages', [Admin\ContactMessageController::class, 'index'])->name('messages.index');
+    Route::patch('messages/{message}/read', [Admin\ContactMessageController::class, 'read'])->name('messages.read');
+    Route::delete('messages/{message}', [Admin\ContactMessageController::class, 'destroy'])->name('messages.destroy');
+
+    Route::get('faqs', [Admin\FaqController::class, 'index'])->name('faqs.index');
+    Route::post('faqs', [Admin\FaqController::class, 'store'])->name('faqs.store');
+    Route::patch('faqs/{faq}', [Admin\FaqController::class, 'update'])->name('faqs.update');
+    Route::delete('faqs/{faq}', [Admin\FaqController::class, 'destroy'])->name('faqs.destroy');
+
+    // Inline image/file uploads from the editors (JSON response).
+    Route::post('media', [Admin\MediaController::class, 'store'])->name('media.store');
+
+    /*
+    | Shopping assistant.
+    */
+
+    Route::get('assistant', [Admin\AssistantController::class, 'index'])->name('assistant.index');
+    Route::put('assistant', [Admin\AssistantController::class, 'update'])->name('assistant.update');
+    Route::post('assistant/test', [Admin\AssistantController::class, 'test'])->name('assistant.test');
+
+    /*
+    | Frontend error monitoring.
+    */
+
+    Route::get('monitoring', Admin\Monitoring\ErrorDashboardController::class)->name('monitoring.index');
+    Route::get('monitoring/errors', [Admin\Monitoring\ErrorEventController::class, 'index'])->name('monitoring.errors.index');
+    Route::get('monitoring/errors/export', [Admin\Monitoring\ErrorEventController::class, 'export'])->name('monitoring.errors.export');
+    Route::get('monitoring/errors/{event}', [Admin\Monitoring\ErrorEventController::class, 'show'])->name('monitoring.errors.show');
+    Route::patch('monitoring/errors/{event}/status', [Admin\Monitoring\ErrorEventController::class, 'status'])->name('monitoring.errors.status');
+    Route::post('monitoring/errors/{event}/note', [Admin\Monitoring\ErrorEventController::class, 'note'])->name('monitoring.errors.note');
+    Route::post('monitoring/notifications/read', [Admin\Monitoring\ErrorEventController::class, 'readNotifications'])->name('monitoring.notifications.read');
+    Route::get('monitoring/settings', [Admin\Monitoring\MonitorSettingController::class, 'index'])->name('monitoring.settings.index');
+    Route::put('monitoring/settings', [Admin\Monitoring\MonitorSettingController::class, 'update'])->name('monitoring.settings.update');
+    Route::post('monitoring/settings/telegram-test', [Admin\Monitoring\MonitorSettingController::class, 'testTelegram'])->name('monitoring.settings.telegram-test');
 });

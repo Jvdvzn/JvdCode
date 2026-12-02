@@ -15,7 +15,7 @@ use Illuminate\Database\Seeder;
  *
  * ⚠ EVERYTHING HERE IS PLACEHOLDER DATA.
  *
- * Brand names are fictional and do not claim any relationship with AK Optic's
+ * Brand names are fictional and do not claim any relationship with AK_optic's
  * actual suppliers. Prices are illustrative. Real stock, real brands, real
  * photography and real prices must be entered by the owner through the admin
  * panel — none of it was available from public sources.

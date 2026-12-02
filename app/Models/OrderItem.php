@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Immutable snapshot of a purchased line. Name, SKU, image and unit price are
  * copied at checkout so historical orders never drift with the catalogue.
+ * The frame + lens + prescription configuration is stored alongside.
  */
 class OrderItem extends Model
 {
@@ -16,7 +17,8 @@ class OrderItem extends Model
 
     protected $fillable = [
         'order_id', 'product_id', 'variant_id', 'product_name',
-        'variant_name', 'sku', 'image', 'unit_price', 'quantity', 'line_total',
+        'variant_name', 'sku', 'image', 'configuration',
+        'unit_price', 'quantity', 'line_total',
     ];
 
     protected function casts(): array
@@ -25,6 +27,7 @@ class OrderItem extends Model
             'unit_price' => 'integer',
             'quantity' => 'integer',
             'line_total' => 'integer',
+            'configuration' => 'array',
         ];
     }
 
@@ -41,6 +44,11 @@ class OrderItem extends Model
     public function variant(): BelongsTo
     {
         return $this->belongsTo(ProductVariant::class, 'variant_id');
+    }
+
+    public function hasConfiguration(): bool
+    {
+        return is_array($this->configuration) && $this->configuration !== [];
     }
 
     public function displayName(): string

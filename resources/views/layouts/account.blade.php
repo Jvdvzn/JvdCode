@@ -29,17 +29,19 @@
                 </div>
 
                 <nav class="mt-4 border border-line bg-paper" aria-label="حساب کاربری">
-                    <ul class="divide-y divide-line">
+                    {{-- A scrollable chip row on phones: a stacked sidebar would
+                         push the page content a full screen down. --}}
+                    <ul class="flex gap-1 overflow-x-auto p-2 lg:block lg:divide-y lg:divide-line lg:p-0">
                         @foreach ($accountNav as $item)
-                            <li>
+                            <li class="shrink-0 lg:shrink">
                                 <a href="{{ route($item['route']) }}"
-                                   class="flex items-center gap-3 px-5 py-3 text-sm transition-colors
+                                   class="flex min-h-11 items-center gap-2 whitespace-nowrap px-3 py-2.5 text-sm transition-colors lg:gap-3 lg:px-5 lg:py-3
                                           @if (request()->routeIs($item['route']))
                                               bg-ivory-deep font-medium text-ink
                                           @else
                                               text-muted hover:bg-surface hover:text-ink
                                           @endif">
-                                    <i data-lucide="{{ $item['icon'] }}" class="h-4 w-4"></i>
+                                    <i data-lucide="{{ $item['icon'] }}" class="h-4 w-4 shrink-0"></i>
                                     {{ $item['label'] }}
                                 </a>
                             </li>

@@ -10,6 +10,9 @@ export default defineConfig({
                 'resources/css/app.css',
                 'resources/js/app.js',
                 'resources/js/admin-chart.js',
+                'resources/js/admin-article.js',
+                'resources/js/admin-monitoring.js',
+                'resources/js/assistant-widget.js',
             ],
             refresh: true,
             fonts: [

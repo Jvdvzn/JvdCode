@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Enums\ReviewStatus;
 use App\Http\Controllers\Controller;
+use App\Models\Article;
 use App\Models\Product;
 use App\Models\ProductReview;
+use App\Seo\SeoManager;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,9 +18,9 @@ class ProductController extends Controller
     /** Session key holding the browsing trail (guest and signed-in alike). */
     public const RECENT_KEY = 'recently_viewed';
 
-    public function show(Request $request, Product $product): View
+    public function show(Request $request, Product $product, SeoManager $seo): View
     {
-        abort_unless($product->is_active, 404);
+        $this->ensurePubliclyVisible($product);
 
         $product->load([
             'images',
@@ -29,10 +31,17 @@ class ProductController extends Controller
 
         $this->recordView($request, $product);
 
-        $product->increment('view_count');
+        // A page view is not a content change: bumping `updated_at` here would
+        // make the sitemap's <lastmod> meaningless.
+        Product::withoutTimestamps(fn () => $product->increment('view_count'));
+
+        $productFaqs = $product->faqs()->active()->get();
 
         return view('product.show', [
+            'seo' => $seo->product($product, $productFaqs),
+            'productFaqs' => $productFaqs,
             'product' => $product,
+            'articles' => Article::relatedToProduct($product, 3),
             'related' => $this->related($product),
             'recentlyViewed' => $this->recentlyViewed($product),
             'reviews' => $product->approvedReviews()->with('user')->latest()->paginate(5),
@@ -51,7 +60,7 @@ class ProductController extends Controller
      */
     public function storeReview(Request $request, Product $product): RedirectResponse
     {
-        abort_unless($product->is_active, 404);
+        $this->ensurePubliclyVisible($product);
 
         $validated = $request->validate([
             'rating' => ['required', 'integer', 'min:1', 'max:5'],
@@ -157,6 +166,18 @@ class ProductController extends Controller
         }
 
         return $breakdown;
+    }
+
+    /**
+     * Mirrors the `active()` scope the catalogue uses: a product that is
+     * scheduled for a future date is not public yet, even when it is flagged
+     * active, so its detail page must not be reachable (or indexable).
+     */
+    private function ensurePubliclyVisible(Product $product): void
+    {
+        $isPublished = $product->published_at === null || $product->published_at->lte(now());
+
+        abort_unless($product->is_active && $isPublished, 404);
     }
 
     /** Only a signed-in customer who has not already reviewed may write one. */

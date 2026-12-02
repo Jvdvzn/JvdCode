@@ -35,8 +35,27 @@
         <div class="grid gap-10 lg:grid-cols-[16rem_1fr]">
 
             {{-- Filters --}}
-            <aside class="lg:sticky lg:top-28 lg:self-start" aria-label="فیلترها">
-                <form method="GET" action="{{ route('catalog.index') }}" id="filters">
+            <aside class="lg:sticky lg:top-28 lg:self-start" aria-label="فیلترها" x-data="{ filtersOpen: false }">
+                {{-- Long attribute lists are collapsed behind a disclosure on
+                     phones so the first product is visible without scrolling. --}}
+                <button
+                    type="button"
+                    class="flex min-h-12 w-full items-center justify-between border border-line-strong bg-paper px-4 py-3 text-sm font-medium text-ink lg:hidden"
+                    @click="filtersOpen = ! filtersOpen"
+                    :aria-expanded="filtersOpen ? 'true' : 'false'"
+                    aria-controls="filters"
+                >
+                    فیلترها و مرتب‌سازی
+                    <i data-lucide="chevron-down" class="h-4 w-4 text-muted transition-transform duration-200" :class="filtersOpen && 'rotate-180'"></i>
+                </button>
+
+                <form
+                    method="GET"
+                    action="{{ route('catalog.index') }}"
+                    id="filters"
+                    class="mt-4 lg:mt-0"
+                    :class="filtersOpen ? 'block' : 'hidden lg:block'"
+                >
                     @if (request('q'))
                         <input type="hidden" name="q" value="{{ request('q') }}">
                     @endif
@@ -171,7 +190,7 @@
                         <span class="num">{{ $products->total() }}</span>
                     </p>
 
-                    <form method="GET" action="{{ route('catalog.index') }}" class="flex items-center gap-2">
+                    <form method="GET" action="{{ route('catalog.index') }}" class="flex min-w-0 items-center gap-2">
                         @foreach (request()->except(['sort', 'page']) as $key => $value)
                             @if (is_array($value))
                                 @foreach ($value as $item)
@@ -182,9 +201,9 @@
                             @endif
                         @endforeach
 
-                        <label for="sort" class="text-xs text-muted">مرتب‌سازی</label>
+                        <label for="sort" class="hidden text-xs text-muted sm:inline">مرتب‌سازی</label>
                         <select id="sort" name="sort" onchange="this.form.submit()"
-                                class="border border-line-strong bg-paper px-2 py-1.5 text-xs focus:border-ink focus:outline-none">
+                                class="min-w-0 max-w-full border border-line-strong bg-paper px-2 py-1.5 text-xs focus:border-ink focus:outline-none">
                             @foreach ($sorts as $value => $label)
                                 <option value="{{ $value }}" @selected($activeSort === $value)>{{ $label }}</option>
                             @endforeach

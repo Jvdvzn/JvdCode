@@ -81,7 +81,7 @@
                 </div>
 
                 @if ($product->images->count() > 1)
-                    <div class="mt-3 grid grid-cols-5 gap-2">
+                    <div class="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-5">
                         @foreach ($product->images as $index => $image)
                             <button type="button"
                                     class="overflow-hidden border transition-colors"
@@ -101,7 +101,7 @@
                     <p class="text-[0.6875rem] tracking-[0.16em] text-muted-light">{{ $product->brand->name }}</p>
                 @endif
 
-                <h1 class="mt-2 text-headline font-semibold leading-tight text-ink">{{ $product->name }}</h1>
+                <h1 class="mt-2 text-3xl font-semibold leading-tight text-ink sm:text-headline">{{ $product->name }}</h1>
 
                 @if ($product->rating_count > 0)
                     <div class="mt-3 flex items-center gap-3">
@@ -117,7 +117,7 @@
                 @endif
 
                 {{-- Price --}}
-                <div class="mt-6 flex items-baseline gap-3">
+                <div class="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                     <span class="num text-3xl font-semibold text-ink" x-text="new Intl.NumberFormat('fa-IR').format(price)"></span>
                     <span class="text-sm text-muted">تومان</span>
 
@@ -157,12 +157,12 @@
                 <div class="mt-8 space-y-4">
                     <div class="flex items-center gap-4">
                         <div class="inline-flex items-center border border-line-strong">
-                            <button type="button" @click="decrement()" class="px-3 py-2.5 text-ink disabled:opacity-30"
+                            <button type="button" @click="decrement()" class="inline-flex h-11 w-11 items-center justify-center text-ink disabled:opacity-30"
                                     :disabled="quantity <= 1" aria-label="کاهش تعداد">
                                 <i data-lucide="minus" class="h-4 w-4"></i>
                             </button>
-                            <span class="num w-10 text-center text-sm" x-text="quantity"></span>
-                            <button type="button" @click="increment()" class="px-3 py-2.5 text-ink disabled:opacity-30"
+                            <span class="num w-9 text-center text-sm" x-text="quantity"></span>
+                            <button type="button" @click="increment()" class="inline-flex h-11 w-11 items-center justify-center text-ink disabled:opacity-30"
                                     :disabled="quantity >= maxQuantity" aria-label="افزایش تعداد">
                                 <i data-lucide="plus" class="h-4 w-4"></i>
                             </button>
@@ -176,7 +176,7 @@
 
                     <p x-show="error" x-text="error" class="text-sm text-danger"></p>
 
-                    <div class="flex flex-wrap gap-3">
+                    <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                         <form id="add-to-cart-form" action="{{ route('cart.add') }}" method="POST"
                               class="flex-1" @submit="add($event)">
                             @csrf
@@ -195,7 +195,7 @@
                         </form>
 
                         {{-- Buy now: add and jump straight to checkout. --}}
-                        <form action="{{ route('cart.buy-now') }}" method="POST" class="flex-1">
+                        <form action="{{ route('cart.buy-now') }}" method="POST" class="flex-1 sm:min-w-0">
                             @csrf
                             <input type="hidden" name="product_id" value="{{ $product->id }}">
                             <input type="hidden" name="variant_id" :value="variantId">
@@ -211,10 +211,10 @@
                         </form>
 
                         @auth
-                            <form action="{{ route('wishlist.toggle', $product) }}" method="POST">
+                            <form action="{{ route('wishlist.toggle', $product) }}" method="POST" class="self-start">
                                 @csrf
                                 <button type="submit"
-                                        class="inline-flex h-[3.25rem] w-[3.25rem] items-center justify-center border border-line-strong transition-colors hover:bg-surface"
+                                        class="inline-flex h-12 w-12 items-center justify-center border border-line-strong transition-colors hover:bg-surface"
                                         aria-label="افزودن به علاقه‌مندی‌ها">
                                     <i data-lucide="heart" class="h-5 w-5 {{ $isWishlisted ? 'fill-danger text-danger' : 'text-ink' }}"></i>
                                 </button>

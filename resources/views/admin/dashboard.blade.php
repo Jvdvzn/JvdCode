@@ -72,18 +72,21 @@
 
     {{-- Charts --}}
     <div class="mt-4 grid gap-4 xl:grid-cols-[1.6fr_1fr]">
-        <div class="border border-line bg-paper p-5">
-            <div class="flex items-center justify-between">
+        {{-- `min-w-0` keeps the canvas from widening its grid column: a chart has
+             an intrinsic pixel width and would otherwise push the card past the
+             viewport on narrow screens. --}}
+        <div class="min-w-0 border border-line bg-paper p-5">
+            <div class="flex flex-wrap items-center justify-between gap-1">
                 <h2 class="text-sm font-semibold text-ink">روند درآمد</h2>
                 <span class="text-[0.6875rem] text-muted">۳۰ روز گذشته — تومان</span>
             </div>
 
-            <div class="mt-4 h-64">
+            <div class="relative mt-4 h-64 w-full">
                 <canvas id="revenueChart" aria-label="نمودار روند درآمد" role="img"></canvas>
             </div>
         </div>
 
-        <div class="border border-line bg-paper p-5">
+        <div class="min-w-0 border border-line bg-paper p-5">
             <h2 class="text-sm font-semibold text-ink">وضعیت سفارش‌ها</h2>
 
             <ul class="mt-4 space-y-2">
@@ -113,7 +116,7 @@
     {{-- Tables --}}
     <div class="mt-4 grid gap-4 xl:grid-cols-2">
         {{-- Recent orders --}}
-        <div class="border border-line bg-paper">
+        <div class="min-w-0 border border-line bg-paper">
             <div class="flex items-center justify-between border-b border-line px-5 py-4">
                 <h2 class="text-sm font-semibold text-ink">سفارش‌های اخیر</h2>
                 <a href="{{ route('admin.orders.index') }}" class="text-[0.6875rem] text-bronze hover:underline">همه</a>
@@ -157,7 +160,7 @@
         </div>
 
         {{-- Top products --}}
-        <div class="border border-line bg-paper">
+        <div class="min-w-0 border border-line bg-paper">
             <div class="flex items-center justify-between border-b border-line px-5 py-4">
                 <h2 class="text-sm font-semibold text-ink">پرفروش‌ها</h2>
                 <span class="text-[0.6875rem] text-muted">۹۰ روز</span>

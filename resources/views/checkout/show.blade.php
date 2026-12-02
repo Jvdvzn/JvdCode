@@ -181,9 +181,19 @@
                                          alt="" class="h-14 w-12 shrink-0 bg-surface object-cover">
                                     <div class="min-w-0 flex-1">
                                         <p class="truncate text-xs text-ink">{{ $item->product?->name }}</p>
+
+                                        @if (\App\Support\FrameConfiguration::hasLenses($item->configuration))
+                                            <p class="mt-0.5 truncate text-[0.625rem] text-bronze">
+                                                {{ data_get($item->configuration, 'lens.type.name') }}
+                                                @if (data_get($item->configuration, 'lens.material.name'))
+                                                    · {{ data_get($item->configuration, 'lens.material.name') }}
+                                                @endif
+                                            </p>
+                                        @endif
+
                                         <p class="num mt-0.5 text-[0.6875rem] text-muted">
                                             {{ \App\Support\Persian::digits($item->quantity) }} ×
-                                            {{ \App\Support\Money::format($item->product?->priceFor($item->variant) ?? 0) }}
+                                            {{ \App\Support\Money::format((int) $item->unit_price) }}
                                         </p>
                                     </div>
                                 </li>

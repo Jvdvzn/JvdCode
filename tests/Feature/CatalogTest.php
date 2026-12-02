@@ -203,6 +203,17 @@ class CatalogTest extends TestCase
             ->assertSee($product->name);
     }
 
+    public function test_a_product_scheduled_for_a_future_date_returns_not_found(): void
+    {
+        $product = Product::factory()->create([
+            'category_id' => $this->aviator->id,
+            'is_active' => true,
+            'published_at' => now()->addDay(),
+        ]);
+
+        $this->get(route('product.show', $product))->assertNotFound();
+    }
+
     public function test_an_unknown_category_slug_returns_no_results_instead_of_everything(): void
     {
         Product::factory()->create([
@@ -235,5 +246,64 @@ class CatalogTest extends TestCase
         $this->getJson(route('suggest', ['q' => 'ع']))
             ->assertOk()
             ->assertExactJson(['results' => []]);
+    }
+
+    public function test_a_category_listing_canonicalises_to_itself_and_stays_indexable(): void
+    {
+        Product::factory()->create([
+            'category_id' => $this->aviator->id,
+            'is_active' => true,
+        ]);
+
+        $response = $this->get(route('catalog.index', ['category' => 'aviator']));
+
+        $response->assertOk()
+            ->assertSee('<link rel="canonical" href="'.route('catalog.index', ['category' => 'aviator']).'">', false)
+            ->assertSee('<meta name="robots" content="index,follow">', false);
+    }
+
+    public function test_a_filtered_listing_is_not_indexable_and_points_at_the_clean_category(): void
+    {
+        Product::factory()->create([
+            'category_id' => $this->aviator->id,
+            'is_active' => true,
+        ]);
+
+        $response = $this->get(route('catalog.index', ['category' => 'aviator', 'gender' => 'men']));
+
+        $response->assertOk()
+            ->assertSee('noindex,follow', false)
+            ->assertSee('<link rel="canonical" href="'.route('catalog.index', ['category' => 'aviator']).'">', false);
+    }
+
+    public function test_search_results_are_not_indexable(): void
+    {
+        $this->get(route('search', ['q' => 'عینک']))
+            ->assertOk()
+            ->assertSee('noindex,follow', false);
+    }
+
+    public function test_a_category_without_products_is_not_indexable(): void
+    {
+        $empty = Category::factory()->create(['slug' => 'empty-category']);
+
+        $this->get(route('catalog.index', ['category' => $empty->slug]))
+            ->assertOk()
+            ->assertSee('noindex,follow', false);
+    }
+
+    public function test_a_paginated_category_listing_canonicalises_to_its_own_page(): void
+    {
+        Product::factory()->count(30)->create([
+            'category_id' => $this->aviator->id,
+            'is_active' => true,
+        ]);
+
+        $canonical = route('catalog.index', ['category' => 'aviator', 'page' => 2]);
+
+        $this->get($canonical)
+            ->assertOk()
+            ->assertSee('<link rel="canonical" href="'.e($canonical).'">', false)
+            ->assertSee('<meta name="robots" content="index,follow">', false);
     }
 }

@@ -1,7 +1,7 @@
 <div
     x-data="toasts"
     data-flash="{{ session('status') }}"
-    class="pointer-events-none fixed bottom-6 start-6 z-[90] flex w-full max-w-sm flex-col gap-2"
+    class="pointer-events-none fixed start-6 end-6 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-[90] flex max-w-sm flex-col gap-2"
     aria-live="polite"
     aria-atomic="false"
 >
@@ -27,7 +27,7 @@
 </div>
 
 @if ($errors->any())
-    <div class="pointer-events-none fixed bottom-6 start-6 z-[90] w-full max-w-sm" role="alert">
+    <div class="pointer-events-none fixed start-6 end-6 bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-[90] max-w-sm" role="alert">
         <div class="pointer-events-auto border border-danger/30 bg-danger-wash px-4 py-3 text-sm text-danger shadow-sm">
             <ul class="space-y-1">
                 @foreach ($errors->all() as $error)

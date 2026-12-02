@@ -112,7 +112,7 @@
     </div>
 
     <div class="border-t border-line">
-        <div class="container-shop flex flex-col items-center justify-between gap-3 py-6 text-xs text-muted sm:flex-row">
+        <div class="container-shop flex flex-col items-center justify-between gap-3 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-xs text-muted sm:flex-row">
             <p>{{ $footerNote ?? ('© '.now()->format('Y').' AK Optic — تمام حقوق محفوظ است.') }}</p>
 
             <ul class="flex flex-wrap items-center gap-4">

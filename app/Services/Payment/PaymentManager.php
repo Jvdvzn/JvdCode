@@ -159,6 +159,8 @@ class PaymentManager
     public function logFailure(string $stage, PaymentException $exception, ?int $paymentId = null): void
     {
         Log::error("Payment {$stage} failed", [
+            'module' => 'payments',
+            'stage' => $stage,
             'payment_id' => $paymentId,
             'provider_code' => $exception->providerCode,
             'message' => $exception->getMessage(),

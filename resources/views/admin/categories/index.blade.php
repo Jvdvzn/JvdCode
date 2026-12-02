@@ -95,6 +95,47 @@
                                         </label>
                                     </div>
 
+                                    <div class="grid gap-3 sm:col-span-4 sm:grid-cols-2">
+                                        <label class="block text-[0.6875rem] text-muted">
+                                            توضیح دسته (متن معرفی در صفحه دسته)
+                                            <textarea name="description" rows="3"
+                                                      class="mt-1 w-full border border-line-strong bg-paper px-2 py-1.5 text-xs leading-6 focus:border-ink focus:outline-none">{{ $category->description }}</textarea>
+                                            <span class="mt-2 block text-[0.625rem] text-muted">راهنمای خرید (نمایش به‌صورت H2 در صفحه دسته)</span>
+                                            <textarea name="buying_guide" rows="4"
+                                                      class="mt-1 w-full border border-line-strong bg-paper px-2 py-1.5 text-xs leading-6 focus:border-ink focus:outline-none">{{ $category->buying_guide }}</textarea>
+                                            <span class="mt-2 block text-[0.625rem] text-muted">ویژگی‌های اصلی (هر خط یک مورد)</span>
+                                            <textarea name="characteristics" rows="3"
+                                                      class="mt-1 w-full border border-line-strong bg-paper px-2 py-1.5 text-xs leading-6 focus:border-ink focus:outline-none">{{ implode("\n", (array) $category->characteristics) }}</textarea>
+                                        </label>
+
+                                        <div class="space-y-3">
+                                            <label class="block text-[0.6875rem] text-muted">
+                                                نشانی تصویر دسته
+                                                <input type="text" name="image" dir="ltr" value="{{ $category->image }}"
+                                                       class="num mt-1 w-full border border-line-strong bg-paper px-2 py-1.5 text-xs focus:border-ink focus:outline-none">
+                                            </label>
+
+                                            <label class="block text-[0.6875rem] text-muted">
+                                                عنوان سئو
+                                                <input type="text" name="meta_title" value="{{ $category->meta_title }}" maxlength="190"
+                                                       class="mt-1 w-full border border-line-strong bg-paper px-2 py-1.5 text-xs focus:border-ink focus:outline-none">
+                                            </label>
+
+                                            <label class="block text-[0.6875rem] text-muted">
+                                                توضیح متا
+                                                <textarea name="meta_description" rows="2" maxlength="500"
+                                                          class="mt-1 w-full border border-line-strong bg-paper px-2 py-1.5 text-xs leading-6 focus:border-ink focus:outline-none">{{ $category->meta_description }}</textarea>
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    @can('update', \App\Models\SeoEntry::class)
+                                        <a href="{{ route('admin.seo.edit', 'catalog.category:'.$category->slug) }}"
+                                           class="text-[0.625rem] text-bronze hover:underline sm:col-span-4">
+                                            تنظیمات پیشرفته سئو (کنونیکال، robots، Open Graph)
+                                        </a>
+                                    @endcan
+
                                     <button type="submit" class="bg-ink px-3 py-1.5 text-xs text-ivory sm:col-span-4 sm:justify-self-start">
                                         ذخیره
                                     </button>
@@ -150,6 +191,42 @@
                                class="h-3.5 w-3.5 rounded-none border-line-strong text-ink focus:ring-0">
                         نمایش در صفحه اصلی
                     </label>
+
+                    <div>
+                        <label for="description" class="block text-xs text-muted">توضیح دسته</label>
+                        <textarea id="description" name="description" rows="3"
+                                  class="mt-1.5 w-full border border-line-strong bg-paper px-3 py-2 text-xs leading-6 focus:border-ink focus:outline-none"></textarea>
+                    </div>
+
+                    <div>
+                        <label for="image" class="block text-xs text-muted">نشانی تصویر دسته</label>
+                        <input id="image" type="text" name="image" dir="ltr" placeholder="/storage/categories/…"
+                               class="num mt-1.5 w-full border border-line-strong bg-paper px-3 py-2 text-xs focus:border-ink focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label for="buying_guide" class="block text-xs text-muted">راهنمای خرید دسته</label>
+                        <textarea id="buying_guide" name="buying_guide" rows="4"
+                                  class="mt-1.5 w-full border border-line-strong bg-paper px-3 py-2 text-xs leading-6 focus:border-ink focus:outline-none"></textarea>
+                    </div>
+
+                    <div>
+                        <label for="characteristics" class="block text-xs text-muted">ویژگی‌های اصلی (هر خط یک مورد)</label>
+                        <textarea id="characteristics" name="characteristics" rows="3"
+                                  class="mt-1.5 w-full border border-line-strong bg-paper px-3 py-2 text-xs leading-6 focus:border-ink focus:outline-none"></textarea>
+                    </div>
+
+                    <div>
+                        <label for="meta_title" class="block text-xs text-muted">عنوان سئو</label>
+                        <input id="meta_title" type="text" name="meta_title" maxlength="190"
+                               class="mt-1.5 w-full border border-line-strong bg-paper px-3 py-2 text-xs focus:border-ink focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label for="meta_description" class="block text-xs text-muted">توضیح متا</label>
+                        <textarea id="meta_description" name="meta_description" rows="2" maxlength="500"
+                                  class="mt-1.5 w-full border border-line-strong bg-paper px-3 py-2 text-xs leading-6 focus:border-ink focus:outline-none"></textarea>
+                    </div>
 
                     <button type="submit" class="w-full bg-ink px-4 py-2.5 text-sm text-ivory transition-opacity hover:opacity-90">
                         ایجاد

@@ -32,7 +32,7 @@
                                 <a href="{{ $product?->path() ?? '#' }}" class="shrink-0">
                                     <img src="{{ $product?->thumbnailUrl() ?? asset('images/placeholder-product.svg') }}"
                                          alt="{{ $product?->name }}"
-                                         class="h-28 w-24 bg-surface object-cover" loading="lazy">
+                                         class="h-24 w-20 shrink-0 bg-surface object-cover sm:h-28 sm:w-24" loading="lazy">
                                 </a>
 
                                 <div class="flex min-w-0 flex-1 flex-col justify-between">
@@ -51,7 +51,7 @@
                                             <form action="{{ route('cart.remove', $item) }}" method="POST">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="text-muted transition-colors hover:text-danger" aria-label="حذف">
+                                                <button type="submit" class="-m-2 inline-flex h-10 w-10 items-center justify-center text-muted transition-colors hover:text-danger" aria-label="حذف">
                                                     <i data-lucide="trash-2" class="h-4 w-4"></i>
                                                 </button>
                                             </form>
@@ -71,12 +71,12 @@
 
                                             <div class="inline-flex items-center border border-line-strong">
                                                 <button type="submit" name="quantity" value="{{ max(0, $item->quantity - 1) }}"
-                                                        class="px-2.5 py-1.5 text-ink" aria-label="کاهش">
+                                                        class="inline-flex h-10 w-10 items-center justify-center text-ink" aria-label="کاهش">
                                                     <i data-lucide="minus" class="h-3.5 w-3.5"></i>
                                                 </button>
                                                 <span class="num w-9 text-center text-sm">{{ \App\Support\Persian::digits($item->quantity) }}</span>
                                                 <button type="submit" name="quantity" value="{{ $item->quantity + 1 }}"
-                                                        class="px-2.5 py-1.5 text-ink" aria-label="افزایش">
+                                                        class="inline-flex h-10 w-10 items-center justify-center text-ink" aria-label="افزایش">
                                                     <i data-lucide="plus" class="h-3.5 w-3.5"></i>
                                                 </button>
                                             </div>

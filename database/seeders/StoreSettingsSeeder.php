@@ -8,7 +8,7 @@ use Illuminate\Database\Seeder;
 /**
  * Baseline store settings.
  *
- * Every value here was verified against AK Optic's public Instagram profile
+ * Every value here was verified against AK_optic's public Instagram profile
  * (https://www.instagram.com/ak._optic/). Fields the owner has not published —
  * phone, email, opening hours, a map link — are deliberately left out rather
  * than invented; they are filled in through the admin settings screen once
@@ -20,8 +20,8 @@ class StoreSettingsSeeder extends Seeder
 {
     /** Only public, verifiable store identity — no invented contact details. */
     private const IDENTITY = [
-        'store_name' => 'AK Optic',
-        'store_name_fa' => 'ای‌کی اوپتیک',
+        'store_name' => 'AK_optic',
+        'store_name_fa' => 'AK_optic',
         'tagline' => 'انتخابی برای خاص‌پسندها 🖤',
         'instagram_handle' => 'ak._optic',
         'instagram_url' => 'https://www.instagram.com/ak._optic/',

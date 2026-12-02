@@ -63,7 +63,7 @@ class AdminAuthorizationTest extends TestCase
     public function test_only_an_admin_can_change_the_store_settings(): void
     {
         $this->actingAs($this->staff(UserRole::Admin))
-            ->put(route('admin.settings.update'), ['store_name' => 'AK Optic'])
+            ->put(route('admin.settings.update'), ['store_name' => 'AK_optic'])
             ->assertRedirect();
 
         $this->actingAs($this->staff(UserRole::ProductManager))

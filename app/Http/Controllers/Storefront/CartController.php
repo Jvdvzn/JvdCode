@@ -53,8 +53,9 @@ class CartController extends Controller
                 'url' => $item->product?->path(),
                 'thumb' => $item->product?->thumbnailUrl(),
                 'quantity' => $item->quantity,
-                'unit_price' => $item->product?->priceFor($item->variant) ?? 0,
-                'unit_price_formatted' => number_format($item->product?->priceFor($item->variant) ?? 0),
+                'unit_price' => (int) $item->unit_price,
+                'unit_price_formatted' => number_format((int) $item->unit_price),
+                'has_lenses' => $item->hasLenses(),
             ])->all(),
         ]);
     }

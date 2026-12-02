@@ -79,6 +79,9 @@ class CategoryController extends Controller
             'slug' => ['nullable', 'string', 'max:120', Rule::unique('categories', 'slug')->ignore($category?->id)],
             'parent_id' => ['nullable', 'integer', 'exists:categories,id', Rule::notIn([$category?->id])],
             'description' => ['nullable', 'string', 'max:2000'],
+            'buying_guide' => ['nullable', 'string', 'max:5000'],
+            'characteristics' => ['nullable', 'string', 'max:3000'],
+            'image' => ['nullable', 'string', 'max:500'],
             'position' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
             'is_featured' => ['nullable', 'boolean'],
@@ -87,6 +90,12 @@ class CategoryController extends Controller
         ]);
 
         $validated['slug'] = $validated['slug'] ?? str($validated['name'])->slug()->value();
+        $validated['characteristics'] = collect(preg_split('/\r\n|\r|\n/', (string) ($validated['characteristics'] ?? '')))
+            ->map(fn (string $line) => trim($line))
+            ->filter()
+            ->take(12)
+            ->values()
+            ->all();
         $validated['position'] = (int) ($validated['position'] ?? 0);
         $validated['is_active'] = (bool) ($validated['is_active'] ?? true);
         $validated['is_featured'] = (bool) ($validated['is_featured'] ?? false);

@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\Storefront;
 
+use App\Enums\ErrorSeverity;
 use App\Http\Controllers\Controller;
 use App\Models\Coupon;
+use App\Models\ErrorEvent;
 use App\Services\CartService;
 use App\Services\CheckoutException;
 use App\Services\CheckoutService;
+use App\Services\Monitoring\ErrorMonitor;
 use App\Services\ShippingService;
 use App\Support\Money;
 use App\Support\Persian;
@@ -85,6 +88,13 @@ class CheckoutController extends Controller
         try {
             ['order' => $order] = $this->checkout->place($validated);
         } catch (CheckoutException $exception) {
+            app(ErrorMonitor::class)->recordHandled(
+                $exception,
+                module: 'checkout',
+                severity: ErrorSeverity::Warning,
+                source: ErrorEvent::SOURCE_CHECKOUT,
+            );
+
             return back()->withInput()->withErrors(['checkout' => $exception->getMessage()]);
         }
 

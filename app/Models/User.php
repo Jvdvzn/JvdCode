@@ -58,6 +58,16 @@ class User extends Authenticatable
         return $this->hasMany(ProductReview::class);
     }
 
+    public function prescriptions(): HasMany
+    {
+        return $this->hasMany(Prescription::class);
+    }
+
+    public function defaultPrescription(): HasOne
+    {
+        return $this->hasOne(Prescription::class)->where('is_default', true);
+    }
+
     /** Lazily create the wishlist so callers never handle a null case. */
     public function wishlistItems()
     {

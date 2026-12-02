@@ -22,11 +22,16 @@
 
     @stack('head')
 </head>
-<body class="min-h-screen bg-ivory text-ink antialiased" x-data="{ cartOpen: false }">
+<body class="min-h-screen bg-ivory text-ink antialiased">
 
     <a href="#main" class="skip-link bg-ink px-4 py-2 text-sm font-medium text-ivory">رفتن به محتوا</a>
 
-    <div data-cart-scope>
+    {{--
+        The header store is mounted here, on a wrapper that spans the page, so
+        the sticky header and its overlays share one Alpine scope while staying
+        siblings: a blurred header must never contain fixed-position layers.
+    --}}
+    <div data-cart-scope x-data="header({ cartCount: {{ (int) ($cartCount ?? 0) }} })">
         @include('partials.announcement-bar')
         @include('partials.header')
 

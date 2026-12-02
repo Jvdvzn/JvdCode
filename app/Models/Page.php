@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Page extends Model
@@ -20,9 +19,9 @@ class Page extends Model
         return ['is_published' => 'boolean'];
     }
 
-    public function faqs(): HasMany
+    public function faqs(): \Illuminate\Database\Eloquent\Relations\MorphMany
     {
-        return $this->hasMany(Faq::class)->orderBy('position');
+        return $this->morphMany(Faq::class, 'faqable')->orderBy('position');
     }
 
     public function getRouteKeyName(): string

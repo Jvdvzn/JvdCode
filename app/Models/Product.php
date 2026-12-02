@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
@@ -19,7 +20,7 @@ class Product extends Model
     protected $fillable = [
         'name', 'slug', 'sku', 'category_id', 'brand_id', 'collection_id',
         'short_description', 'description', 'price', 'compare_at_price',
-        'gender', 'frame_shape', 'frame_material', 'lens_type',
+        'gender', 'frame_shape', 'frame_material', 'frame_color', 'frame_size', 'lens_type', 'usage_notes',
         'stock', 'low_stock_threshold', 'is_active', 'is_featured',
         'is_new', 'is_best_seller', 'rating_avg', 'rating_count',
         'sales_count', 'view_count', 'meta_title', 'meta_description',
@@ -122,6 +123,11 @@ class Product extends Model
             ->orderByPivot('position');
     }
 
+    public function faqs(): MorphMany
+    {
+        return $this->morphMany(Faq::class, 'faqable')->orderBy('position');
+    }
+
     public function inventoryMovements(): HasMany
     {
         return $this->hasMany(InventoryMovement::class);
@@ -171,15 +177,17 @@ class Product extends Model
      */
     public function totalStock(): int
     {
-        if (! $this->relationLoaded('variants')) {
-            $variantStock = $this->variants()->where('is_active', true)->sum('stock');
+        $variants = $this->relationLoaded('variants')
+            ? $this->variants->where('is_active', true)
+            : $this->variants()->where('is_active', true)->get();
 
-            return (int) $variantStock;
+        // The product-level column is only authoritative while no active
+        // variant exists; otherwise the variants carry the stock.
+        if ($variants->isEmpty()) {
+            return (int) $this->stock;
         }
 
-        return (int) $this->variants
-            ->where('is_active', true)
-            ->sum('stock');
+        return (int) $variants->sum('stock');
     }
 
     public function isPurchasable(): bool

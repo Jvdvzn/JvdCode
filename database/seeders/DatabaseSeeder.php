@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
         $this->call(StoreSettingsSeeder::class);
         $this->call(ContentSeeder::class);
         $this->call(CatalogSeeder::class);
+        $this->call(LensOptionSeeder::class);
 
         // Demo-only rows: skipped in production so no fictional orders or
         // reviews ever exist in a live database.
@@ -23,6 +24,8 @@ class DatabaseSeeder extends Seeder
             $this->call(DemoCommerceSeeder::class);
             $this->seedLocalAdmin();
         }
+
+        $this->call(BlogSeeder::class);
     }
 
     /**

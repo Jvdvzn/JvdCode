@@ -22,11 +22,12 @@
 
     <?php echo $__env->yieldPushContent('head'); ?>
 </head>
-<body class="min-h-screen bg-ivory text-ink antialiased" x-data="{ cartOpen: false }">
+<body class="min-h-screen bg-ivory text-ink antialiased">
 
     <a href="#main" class="skip-link bg-ink px-4 py-2 text-sm font-medium text-ivory">رفتن به محتوا</a>
 
-    <div data-cart-scope>
+    
+    <div data-cart-scope x-data="header({ cartCount: <?php echo e((int) ($cartCount ?? 0)); ?> })">
         <?php echo $__env->make('partials.announcement-bar', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
         <?php echo $__env->make('partials.header', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
 

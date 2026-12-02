@@ -10,6 +10,7 @@ use App\Models\Faq;
 use App\Models\HomepageSection;
 use App\Models\InstagramPost;
 use App\Models\Product;
+use App\Seo\SeoManager;
 use Illuminate\Contracts\View\View;
 
 /**
@@ -19,7 +20,7 @@ use Illuminate\Contracts\View\View;
  */
 class HomeController extends Controller
 {
-    public function __invoke(): View
+    public function __invoke(SeoManager $seo): View
     {
         $sections = HomepageSection::query()
             ->where('is_active', true)
@@ -27,7 +28,17 @@ class HomeController extends Controller
             ->get()
             ->keyBy('key');
 
+        // Only general FAQs belong on the homepage; product/category/article
+        // FAQs are rendered on their own pages.
+        $homeFaqs = Faq::query()
+            ->whereNull('faqable_type')
+            ->where('is_active', true)
+            ->orderBy('position')
+            ->limit(6)
+            ->get();
+
         return view('home', [
+            'seo' => $seo->home($homeFaqs),
             'announcements' => AnnouncementMessage::query()
                 ->where('is_active', true)
                 ->orderBy('position')
@@ -66,7 +77,7 @@ class HomeController extends Controller
                 ->limit((int) ($sections->get('instagram')?->config['limit'] ?? 6))
                 ->get(),
 
-            'faqs' => Faq::query()->where('is_active', true)->orderBy('position')->limit(6)->get(),
+            'faqs' => $homeFaqs,
 
             'newArrivals' => Product::query()
                 ->active()

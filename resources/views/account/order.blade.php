@@ -65,6 +65,11 @@
                             {{ \App\Support\Persian::digits($item->quantity) }} ×
                             {{ \App\Support\Money::format($item->unit_price) }}
                         </p>
+                        @if ($item->hasConfiguration())
+                            <div class="mt-2">
+                                <x-order-item-configuration :configuration="(array) $item->configuration" />
+                            </div>
+                        @endif
                     </div>
                     <p class="num text-sm text-ink">{{ \App\Support\Money::format($item->line_total) }}</p>
                 </li>

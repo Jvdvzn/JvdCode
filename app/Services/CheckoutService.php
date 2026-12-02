@@ -13,6 +13,7 @@ use App\Support\Persian;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 
 /**
  * Turns a cart into an order.
@@ -30,6 +31,7 @@ class CheckoutService
         private readonly InventoryService $inventory,
         private readonly CouponService $coupons,
         private readonly ShippingService $shipping,
+        private readonly LensService $lenses,
     ) {}
 
     /**
@@ -64,8 +66,10 @@ class CheckoutService
 
         $this->assertLinesPurchasable($items);
 
-        // Recompute every figure server-side.
-        $subtotal = (int) $items->sum(fn ($item) => $item->product->priceFor($item->variant) * $item->quantity);
+        // Recompute every figure server-side, including the lens package.
+        $subtotal = (int) $items->sum(
+            fn (CartItem $item) => $this->cart->lineUnitPrice($item) * $item->quantity,
+        );
 
         [$coupon, $discount, $couponError] = $this->resolveCoupon(
             $input['coupon_code'] ?? null,
@@ -111,7 +115,8 @@ class CheckoutService
             foreach ($items as $item) {
                 $product = $item->product;
                 $variant = $item->variant;
-                $unitPrice = $product->priceFor($variant);
+                $configuration = $this->snapshotFor($item);
+                $unitPrice = (int) $configuration['pricing']['unit_total'];
 
                 $order->items()->create([
                     'product_id' => $product->id,
@@ -120,6 +125,7 @@ class CheckoutService
                     'variant_name' => $variant?->name,
                     'sku' => $variant?->sku ?? $product->sku,
                     'image' => $product->thumbnailUrl(),
+                    'configuration' => $configuration,
                     'unit_price' => $unitPrice,
                     'quantity' => $item->quantity,
                     'line_total' => $unitPrice * $item->quantity,
@@ -194,11 +200,54 @@ class CheckoutService
                 ));
             }
 
+            if ($item->hasLenses() && $this->lenses->type($item->lens_type_id) === null) {
+                throw new CheckoutException('عدسی انتخاب‌شده برای «'.$product->name.'» دیگر در دسترس نیست.');
+            }
+
             // Stale line price means the catalogue changed under us.
-            if ($item->unit_price !== $product->priceFor($item->variant)) {
-                $item->update(['unit_price' => $product->priceFor($item->variant)]);
+            $currentUnitPrice = $this->cart->lineUnitPrice($item);
+
+            if ($item->unit_price !== $currentUnitPrice) {
+                $item->update(['unit_price' => $currentUnitPrice]);
             }
         }
+    }
+
+    /**
+     * Rebuild the frame + lens + prescription snapshot from current catalogue
+     * rows so an order never records a client-side price or label.
+     *
+     * @return array<string, mixed>
+     */
+    private function snapshotFor(CartItem $item): array
+    {
+        $product = $item->product;
+        $variant = $item->variant;
+
+        if (! $item->hasLenses()) {
+            return $this->lenses->frameOnlyConfiguration($product, $variant, $item->quantity);
+        }
+
+        try {
+            $resolved = $this->lenses->resolveSelection([
+                'type_id' => $item->lens_type_id,
+                'material_id' => $item->lens_material_id,
+                'coating_ids' => $item->coatingIds(),
+            ]);
+        } catch (InvalidArgumentException $exception) {
+            throw new CheckoutException(
+                'ترکیب عدسی «'.$product->name.'» معتبر نیست. لطفاً سبد را ویرایش کنید.',
+                previous: $exception,
+            );
+        }
+
+        return $this->lenses->buildConfiguration(
+            $product,
+            $variant,
+            $resolved,
+            $item->prescription_data,
+            $item->quantity,
+        );
     }
 
     /**

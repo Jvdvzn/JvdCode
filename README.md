@@ -76,6 +76,7 @@ php artisan key:generate
 # local: SQLite is already the default
 touch database/database.sqlite
 php artisan migrate --seed
+php artisan storage:link   # required, or uploaded product images never display
 
 npm install
 npm run build
